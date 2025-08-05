@@ -1,0 +1,67 @@
+{
+    "log": {
+        "level": "info",
+        "timestamp": true
+    },
+    "inbounds": [
+        {
+            "type": "hysteria2",
+            "tag": "hysteria2-in",
+            "listen": "::",
+            "listen_port": 443,
+            // 带宽控制（可选）
+            "up_mbps": 1000, // 上传带宽限制，单位 Mbps
+            "down_mbps": 1000, // 下载带宽限制，单位 Mbps
+            // 用户认证
+            "users": [
+                {
+                    "name": "user1",
+                    "password": "your-password-here"
+                },
+                {
+                    "name": "user2",
+                    "password": "another-password"
+                }
+            ],
+            // TLS 配置（必需）
+            "tls": {
+                "enabled": true,
+                "server_name": "your-server.com", // SNI 域名，用于 TLS 握手
+                // 方式1：使用 ACME 自动获取证书
+                "acme": {
+                    "domain": "your-server.com", // 证书域名
+                    "email": "admin@your-server.com" // 管理员邮箱
+                }
+                // 方式2：使用本地证书文件
+                // "certificate_path": "/path/to/certificate.pem",
+                // "key_path": "/path/to/private.key"
+            },
+            // 流量混淆（可选）
+            "obfs": {
+                "type": "salamander", // 混淆类型，目前只支持 salamander
+                "password": "your-obfs-password" // 混淆密码，客户端和服务器必须一致
+            },
+            // 伪装功能（可选）
+            "masquerade": "https://www.google.com"
+            // 其他伪装选项：
+            // "masquerade": "file:///var/www"                    // 伪装为文件服务器
+            // "masquerade": "http://127.0.0.1:8080"             // 伪装为反向代理
+            // "masquerade": {                                    // 详细伪装配置
+            //   "type": "string",
+            //   "string_options": {
+            //     "status_code": 200,
+            //     "headers": {
+            //       "Content-Type": ["text/html"]
+            //     },
+            //     "content": "<html><body>Hello World</body></html>"
+            //   }
+            // }
+        }
+    ],
+    "outbounds": [
+        {
+            "type": "direct",
+            "tag": "direct"
+        }
+    ]
+}

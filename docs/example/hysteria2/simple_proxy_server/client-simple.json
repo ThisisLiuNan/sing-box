@@ -1,0 +1,55 @@
+{
+    "log": {
+        "level": "info",
+        "timestamp": true
+    },
+    "dns": {
+        "servers": [
+            {
+                "address": "tls://8.8.8.8"
+            }
+        ]
+    },
+    "inbounds": [
+        {
+            "type": "mixed",
+            "tag": "mixed-in",
+            "listen": "127.0.0.1",
+            "listen_port": 7890,
+            "sniff": true
+        }
+    ],
+    "outbounds": [
+        {
+            "type": "hysteria2",
+            "tag": "hysteria2-out",
+            "server": "your-server.com",
+            "server_port": 443,
+            "up_mbps": 100,
+            "down_mbps": 100,
+            "password": "your-password-here",
+            "tls": {
+                "enabled": true,
+                "server_name": "your-server.com",
+                "insecure": false
+            }
+        },
+        {
+            "type": "direct",
+            "tag": "direct"
+        },
+        {
+            "type": "dns",
+            "tag": "dns-out"
+        }
+    ],
+    "route": {
+        "rules": [
+            {
+                "protocol": "dns",
+                "outbound": "dns-out"
+            }
+        ],
+        "final": "hysteria2-out"
+    }
+}

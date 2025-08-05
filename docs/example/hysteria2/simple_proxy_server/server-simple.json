@@ -1,0 +1,52 @@
+{
+    "log": {
+        "level": "info",
+        "timestamp": true
+    },
+    "dns": {
+        "servers": [
+            {
+                "address": "tls://8.8.8.8"
+            }
+        ]
+    },
+    "inbounds": [
+        {
+            "type": "hysteria2",
+            "tag": "hysteria2-in",
+            "listen": "::",
+            "listen_port": 8443,
+            "users": [
+                {
+                    "name": "user_local",
+                    "password": "123456"
+                }
+            ],
+            "tls": {
+                "enabled": true,
+                "server_name": "ln.local.com",
+                "certificate_path": "docs/example/hysteria2/cert/cert.pem",
+                "key_path": "docs/example/hysteria2/cert/key.pem"
+            }
+        }
+    ],
+    "outbounds": [
+        {
+            "type": "direct",
+            "tag": "direct"
+        },
+        {
+            "type": "dns",
+            "tag": "dns-out"
+        }
+    ],
+    "route": {
+        "rules": [
+            {
+                "protocol": "dns",
+                "outbound": "dns-out"
+            }
+        ],
+        "final": "direct"
+    }
+}
