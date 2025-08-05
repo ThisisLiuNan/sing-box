@@ -1,0 +1,8 @@
+[33mWARN[0m[0000] legacy special outbounds is deprecated in sing-box 1.11.0 and will be removed in sing-box 1.13.0, checkout documentation for migration: https://sing-box.sagernet.org/migration/#migrate-legacy-special-outbounds-to-rule-actions
++0800 2025-08-05 18:50:22 [36mINFO[0m network: updated default interface en0, index 13
++0800 2025-08-05 18:50:22 [36mINFO[0m inbound/socks[socks-in]: tcp server started at [::]:1080
++0800 2025-08-05 18:50:22 [36mINFO[0m sing-box started (0.11s)
++0800 2025-08-05 18:50:22 [36mINFO[0m [[38;5;34m3197111826[0m 0ms] inbound/socks[socks-in]: inbound connection from 127.0.0.1:59136
++0800 2025-08-05 18:50:22 [36mINFO[0m [[38;5;34m3197111826[0m 4ms] inbound/socks[socks-in]: inbound connection to www.gstatic.com:80
++0800 2025-08-05 18:50:22 [36mINFO[0m [[38;5;34m3197111826[0m 14ms] outbound/direct[direct]: outbound connection to www.gstatic.com:80
++0800 2025-08-05 18:50:27 [31mERROR[0m [[38;5;34m3197111826[0m 5.2s] connection: open outbound connection: (exchange4: dial tcp 8.8.8.8:853: i/o timeout | exchange6: dial tcp 8.8.8.8:853: i/o timeout)

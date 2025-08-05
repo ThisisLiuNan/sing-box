@@ -1,0 +1,52 @@
+{
+    "log": {
+        "level": "info",
+        "timestamp": true
+    },
+    "dns": {
+        "servers": [
+            {
+                "address": "tls://8.8.8.8"
+            }
+        ]
+    },
+    "inbounds": [
+        {
+            "type": "hysteria2",
+            "tag": "hy2-in",
+            "listen": "::",
+            "listen_port": 8445,
+            "users": [
+                {
+                    "name": "tokyo_user",
+                    "password": "tokyo-password"
+                }
+            ],
+            "tls": {
+                "enabled": true,
+                "server_name": "tokyo.example.com",
+                "certificate_path": "cert/cert.pem",
+                "key_path": "cert/key.pem"
+            }
+        }
+    ],
+    "outbounds": [
+        {
+            "type": "direct",
+            "tag": "direct"
+        },
+        {
+            "type": "dns",
+            "tag": "dns-out"
+        }
+    ],
+    "route": {
+        "rules": [
+            {
+                "protocol": "dns",
+                "outbound": "dns-out"
+            }
+        ],
+        "final": "direct"
+    }
+}
