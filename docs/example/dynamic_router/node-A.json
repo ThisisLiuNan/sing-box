@@ -18,8 +18,12 @@
             "listen_port": 8443,
             "users": [
                 {
-                    "name": "user_local",
-                    "password": "123456"
+                    "name": "paris",
+                    "password": "paris-password"
+                },
+                {
+                    "name": "tokyo",
+                    "password": "tokyo-password"
                 }
             ],
             "tls": {
@@ -32,33 +36,22 @@
     ],
     "outbounds": [
         {
-            "type": "urltest",
-            "tag": "b-pool",
-            "outbounds": [
-                "b-node-1",
-                "b-node-2"
-            ],
-            "url": "http://www.gstatic.com/generate_204",
-            "interval": "30s",
-            "tolerance": 50
-        },
-        {
             "type": "socks",
-            "tag": "b-node-1",
+            "tag": "b-node-paris",
             "server": "127.0.0.1",
             "server_port": 1080,
             "version": "5",
-            "username": "$AUTH_USER",
-            "password": "$AUTH_PASS"
+            "username": "paris",
+            "password": "paris-pass"
         },
         {
             "type": "socks",
-            "tag": "b-node-2",
+            "tag": "b-node-tokyo",
             "server": "127.0.0.1",
-            "server_port": 1081,
+            "server_port": 1080,
             "version": "5",
-            "username": "$AUTH_USER",
-            "password": "$AUTH_PASS"
+            "username": "tokyo",
+            "password": "tokyo-pass"
         },
         {
             "type": "direct",
@@ -74,8 +67,16 @@
             {
                 "protocol": "dns",
                 "outbound": "dns-out"
+            },
+            {
+                "auth_user": "paris",
+                "outbound": "b-node-paris"
+            },
+            {
+                "auth_user": "tokyo",
+                "outbound": "b-node-tokyo"
             }
         ],
-        "final": "b-pool"
+        "final": "direct"
     }
 }

@@ -1,56 +1,91 @@
 #!/bin/bash
 
-# 测试基于 listeners 的路由功能
-# 使用方法: ./test-listeners.sh
+# 多跳代理测试脚本
+# 测试基于 Listeners 的路由功能
 
-echo "=== 测试基于 Listeners 的路由功能 ==="
-echo ""
+echo "=== 多跳代理路由测试 ==="
+echo
 
-# 检查 dsproxy 是否运行
-if ! lsof -i :7890 > /dev/null 2>&1; then
-    echo "❌ dsproxy 未运行，请先启动 dsproxy:"
-    echo "   dsproxy -f clash-client.yaml"
+# 检查 Clash 是否运行
+echo "1. 检查 Clash 状态..."
+if lsof -i :8001 > /dev/null 2>&1 && lsof -i :8002 > /dev/null 2>&1; then
+    echo "✅ Clash 正在运行 (端口 8001, 8002)"
+else
+    echo "❌ Clash 未运行，请先启动 Clash"
     exit 1
 fi
 
-echo "✅ dsproxy 正在运行"
-echo ""
+# 检查 sing-box 节点状态
+echo
+echo "2. 检查 sing-box 节点状态..."
+if pgrep -f "sing-box.*node-A.json" > /dev/null; then
+    echo "✅ A 节点正在运行"
+else
+    echo "❌ A 节点未运行"
+fi
 
-# 测试巴黎账户 (mixed 端口 8001)
-echo "=== 测试巴黎账户 (端口 8001) ==="
-echo "使用 mixed 端口 8001 进行测试..."
-curl -x http://127.0.0.1:8001 http://httpbin.org/ip
-echo ""
-echo ""
+if pgrep -f "sing-box.*node-B.json" > /dev/null; then
+    echo "✅ B 节点正在运行"
+else
+    echo "❌ B 节点未运行"
+fi
 
-# 测试东京账户 (socks 端口 8002)
-echo "=== 测试东京账户 (端口 8002) ==="
-echo "使用 socks 端口 8002 进行测试..."
-curl -x socks5://127.0.0.1:8002 http://httpbin.org/ip
-echo ""
-echo ""
+if pgrep -f "sing-box.*node-D-paris.json" > /dev/null; then
+    echo "✅ D-Paris 节点正在运行"
+else
+    echo "❌ D-Paris 节点未运行"
+fi
 
-# 测试标准端口 (7890/7891)
-echo "=== 测试标准端口 ==="
-echo "使用 HTTP 代理端口 7890..."
-curl -x http://127.0.0.1:7890 http://httpbin.org/ip
-echo ""
-echo "使用 SOCKS5 代理端口 7891..."
-curl -x socks5://127.0.0.1:7891 http://httpbin.org/ip
-echo ""
-echo ""
+if pgrep -f "sing-box.*node-D-tokyo.json" > /dev/null; then
+    echo "✅ D-Tokyo 节点正在运行"
+else
+    echo "❌ D-Tokyo 节点未运行"
+fi
 
-echo "=== 路由说明 ==="
-echo "📋 Listeners 配置:"
-echo "  - paris_account: mixed 端口 8001 → 路由到 A-Node-Paris (用户名: paris)"
-echo "  - tokyo_account: socks 端口 8002 → 路由到 A-Node-Tokyo (用户名: tokyo)"
-echo ""
-echo "🔄 多跳路径:"
-echo "  Clash Listeners → A 节点 (8443) → B 节点 (1080) → D 节点 (8444/8445)"
-echo ""
-echo "📊 测试方法:"
-echo "  - 使用端口 8001: 自动路由到巴黎节点"
-echo "  - 使用端口 8002: 自动路由到东京节点"
-echo "  - 使用端口 7890/7891: 使用 Proxy 组选择"
-echo ""
-echo "✅ 测试完成！" 
+echo
+echo "3. 测试路由功能..."
+
+# 测试巴黎路由
+echo "测试巴黎路由 (端口 8001)..."
+PARIS_RESPONSE=$(curl -s -x http://127.0.0.1:8001 http://httpbin.org/ip 2>/dev/null)
+if [ $? -eq 0 ]; then
+    echo "✅ 巴黎路由正常"
+    echo "   响应: $PARIS_RESPONSE"
+else
+    echo "❌ 巴黎路由失败"
+fi
+
+# 测试东京路由
+echo
+echo "测试东京路由 (端口 8002)..."
+TOKYO_RESPONSE=$(curl -s -x socks5://127.0.0.1:8002 http://httpbin.org/ip 2>/dev/null)
+if [ $? -eq 0 ]; then
+    echo "✅ 东京路由正常"
+    echo "   响应: $TOKYO_RESPONSE"
+else
+    echo "❌ 东京路由失败"
+fi
+
+echo
+echo "4. 检查日志验证路由..."
+
+# 检查 A 节点日志
+echo "A 节点最近日志:"
+tail -5 logs/node-A.log 2>/dev/null | grep -E "(paris|tokyo)" || echo "   无相关日志"
+
+# 检查 B 节点日志
+echo
+echo "B 节点最近日志:"
+tail -5 logs/node-B.log 2>/dev/null | grep -E "(paris|tokyo)" || echo "   无相关日志"
+
+echo
+echo "=== 测试完成 ==="
+echo
+echo "路由说明:"
+echo "- 端口 8001 (HTTP) → 巴黎路由链"
+echo "- 端口 8002 (SOCKS5) → 东京路由链"
+echo
+echo "预期日志:"
+echo "- A 节点: [paris] 或 [tokyo] inbound connection"
+echo "- B 节点: [paris] 或 [tokyo] inbound connection"
+echo "- 出站: b-node-paris/b-node-tokyo → d-paris/d-tokyo" 

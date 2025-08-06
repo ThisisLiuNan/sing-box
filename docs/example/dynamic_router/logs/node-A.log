@@ -1,6 +1,25 @@
 [33mWARN[0m[0000] legacy special outbounds is deprecated in sing-box 1.11.0 and will be removed in sing-box 1.13.0, checkout documentation for migration: https://sing-box.sagernet.org/migration/#migrate-legacy-special-outbounds-to-rule-actions
-+0800 2025-08-05 18:50:22 [36mINFO[0m network: updated default interface en0, index 13
-+0800 2025-08-05 18:50:22 [36mINFO[0m inbound/hysteria2[hy2-in]: udp server started at [::]:8443
-+0800 2025-08-05 18:50:22 [36mINFO[0m sing-box started (0.11s)
-+0800 2025-08-05 18:50:22 [36mINFO[0m outbound/socks[b-node-1]: outbound connection to www.gstatic.com:80
-+0800 2025-08-05 18:50:22 [36mINFO[0m outbound/socks[b-node-2]: outbound connection to www.gstatic.com:80
++0800 2025-08-06 11:03:17 [36mINFO[0m network: updated default interface en0, index 13
++0800 2025-08-06 11:03:17 [36mINFO[0m inbound/hysteria2[hy2-in]: udp server started at [::]:8443
++0800 2025-08-06 11:03:17 [36mINFO[0m sing-box started (0.00s)
++0800 2025-08-06 11:03:36 [36mINFO[0m [[38;5;62m2312150318[0m 0ms] inbound/hysteria2[hy2-in]: inbound connection from 127.0.0.1:56566
++0800 2025-08-06 11:03:36 [36mINFO[0m [[38;5;62m2312150318[0m 0ms] inbound/hysteria2[hy2-in]: [paris] inbound connection to 35.174.89.159:80
++0800 2025-08-06 11:03:36 [36mINFO[0m [[38;5;62m2312150318[0m 0ms] outbound/socks[b-node-paris]: outbound connection to 35.174.89.159:80
++0800 2025-08-06 11:03:41 [36mINFO[0m [[38;5;186m4186487978[0m 0ms] inbound/hysteria2[hy2-in]: inbound connection from 127.0.0.1:61197
++0800 2025-08-06 11:03:41 [36mINFO[0m [[38;5;186m4186487978[0m 0ms] inbound/hysteria2[hy2-in]: [tokyo] inbound connection to 54.158.253.62:80
++0800 2025-08-06 11:03:41 [36mINFO[0m [[38;5;186m4186487978[0m 0ms] outbound/socks[b-node-tokyo]: outbound connection to 54.158.253.62:80
++0800 2025-08-06 11:05:41 [36mINFO[0m [[38;5;42m3846333978[0m 0ms] inbound/hysteria2[hy2-in]: inbound connection from 127.0.0.1:54343
++0800 2025-08-06 11:05:41 [36mINFO[0m [[38;5;42m3846333978[0m 0ms] inbound/hysteria2[hy2-in]: [tokyo] inbound connection to 3.232.35.54:80
++0800 2025-08-06 11:05:41 [36mINFO[0m [[38;5;42m3846333978[0m 0ms] outbound/socks[b-node-tokyo]: outbound connection to 3.232.35.54:80
++0800 2025-08-06 11:06:11 [36mINFO[0m [[38;5;121m3434292841[0m 0ms] inbound/hysteria2[hy2-in]: inbound connection from 127.0.0.1:62546
++0800 2025-08-06 11:06:11 [36mINFO[0m [[38;5;121m3434292841[0m 0ms] inbound/hysteria2[hy2-in]: [paris] inbound connection to 54.158.253.62:80
++0800 2025-08-06 11:06:11 [36mINFO[0m [[38;5;121m3434292841[0m 0ms] outbound/socks[b-node-paris]: outbound connection to 54.158.253.62:80
++0800 2025-08-06 11:06:15 [36mINFO[0m [[38;5;46m4599326[0m 0ms] inbound/hysteria2[hy2-in]: inbound connection from 127.0.0.1:62546
++0800 2025-08-06 11:06:15 [36mINFO[0m [[38;5;46m4599326[0m 0ms] inbound/hysteria2[hy2-in]: [paris] inbound connection to 54.158.253.62:80
++0800 2025-08-06 11:06:15 [36mINFO[0m [[38;5;46m4599326[0m 0ms] outbound/socks[b-node-paris]: outbound connection to 54.158.253.62:80
++0800 2025-08-06 11:13:14 [36mINFO[0m [[38;5;113m1969038945[0m 0ms] inbound/hysteria2[hy2-in]: inbound connection from 127.0.0.1:62546
++0800 2025-08-06 11:13:14 [36mINFO[0m [[38;5;113m1969038945[0m 0ms] inbound/hysteria2[hy2-in]: [paris] inbound connection to 54.158.253.62:80
++0800 2025-08-06 11:13:14 [36mINFO[0m [[38;5;113m1969038945[0m 0ms] outbound/socks[b-node-paris]: outbound connection to 54.158.253.62:80
++0800 2025-08-06 11:13:15 [36mINFO[0m [[38;5;157m368570509[0m 0ms] inbound/hysteria2[hy2-in]: inbound connection from 127.0.0.1:54343
++0800 2025-08-06 11:13:15 [36mINFO[0m [[38;5;157m368570509[0m 0ms] inbound/hysteria2[hy2-in]: [tokyo] inbound connection to 3.224.80.105:80
++0800 2025-08-06 11:13:15 [36mINFO[0m [[38;5;157m368570509[0m 0ms] outbound/socks[b-node-tokyo]: outbound connection to 3.224.80.105:80

@@ -2,15 +2,15 @@
 
 ## 概述
 
-这是一个基于 sing-box 的多跳代理示例，实现了 `Clash → A → B → D` 的代理链路。
+这是一个基于 sing-box 的多跳代理示例，实现了 `Clash → A → B → D` 的代理链路，通过不同的密码认证实现动态路由。
 
 ### 拓扑结构
 
 ```
-Clash  ──hy2/UDP──►  A (sing-box)
-                      └─ socks5/TCP* ─►  B-pool (sing-box urltest)
-                                            ├─ hy2/UDP ─►  D-paris (sing-box)
-                                            └─ hy2/UDP ─►  D-tokyo …
+Clash  ──hy2/UDP──►  A (sing-box) ──socks5/TCP──►  B (sing-box) ──hy2/UDP──►  D (sing-box)
+                      │                                │                              │
+                      ├─ paris-password ──────────────►├─ paris ─────────────────────►├─ D-Paris
+                      └─ tokyo-password ──────────────►└─ tokyo ─────────────────────►└─ D-Tokyo
 ```
 
 ## 节点说明
@@ -19,13 +19,13 @@ Clash  ──hy2/UDP──►  A (sing-box)
 - **IP**: 127.0.0.1
 - **端口**: 8443
 - **协议**: Hysteria2
-- **功能**: 接收 Clash 连接，转发到 B 节点
+- **功能**: 接收 Clash 连接，根据密码认证路由到 B 节点
 
 ### B 节点 (中转节点)
 - **IP**: 127.0.0.1
 - **端口**: 1080
 - **协议**: SOCKS5
-- **功能**: 根据用户名路由到不同的 D 节点
+- **功能**: 根据 SOCKS 用户名路由到不同的 D 节点
 
 ### D 节点 (出口节点)
 - **D-Paris**: 127.0.0.1:8444
@@ -66,7 +66,7 @@ chmod +x start-all.sh
 
 ```bash
 # 使用提供的 Clash 配置
-clash -f docs/example/dynamic_router/clash-client.yaml
+/Volumes/OUT_1T/IdeaProjects/github/clash-rev/bin/dsproxy -f docs/example/dynamic_router/clash-client.yaml
 ```
 
 ### 4. 检查状态
@@ -90,16 +90,7 @@ curl -x http://127.0.0.1:8001 http://httpbin.org/ip
 curl -x socks5://127.0.0.1:8002 http://httpbin.org/ip
 ```
 
-#### 方法二：使用标准端口
-```bash
-# 测试巴黎路由
-curl -x socks5://127.0.0.1:7891 -U paris:123456 http://httpbin.org/ip
-
-# 测试东京路由
-curl -x socks5://127.0.0.1:7891 -U tokyo:123456 http://httpbin.org/ip
-```
-
-#### 方法三：使用测试脚本
+#### 方法二：使用测试脚本
 ```bash
 ./test-listeners.sh
 ```
@@ -116,34 +107,53 @@ curl -x socks5://127.0.0.1:7891 -U tokyo:123456 http://httpbin.org/ip
       "listen_port": 8443,
       "users": [
         {
-          "name": "user_local",
-          "password": "123456"
+          "name": "paris",
+          "password": "paris-password"
+        },
+        {
+          "name": "tokyo",
+          "password": "tokyo-password"
         }
       ]
     }
   ],
   "outbounds": [
     {
-      "type": "urltest",
-      "tag": "b-pool",
-      "outbounds": ["b-node-1", "b-node-2"]
+      "type": "socks",
+      "tag": "b-node-paris",
+      "server": "127.0.0.1",
+      "server_port": 1080,
+      "username": "paris",
+      "password": "paris-pass"
     },
     {
       "type": "socks",
-      "tag": "b-node-1",
-      "server": "192.168.98.68",
+      "tag": "b-node-tokyo",
+      "server": "127.0.0.1",
       "server_port": 1080,
-      "username": "$AUTH_USER",
-      "password": "$AUTH_PASS"
+      "username": "tokyo",
+      "password": "tokyo-pass"
     }
-  ]
+  ],
+  "route": {
+    "rules": [
+      {
+        "auth_user": "paris",
+        "outbound": "b-node-paris"
+      },
+      {
+        "auth_user": "tokyo",
+        "outbound": "b-node-tokyo"
+      }
+    ]
+  }
 }
 ```
 
 **特点：**
-- 使用 `urltest` 实现 B 节点池的自动容灾
-- 透传认证信息到 B 节点
-- 支持多 B 节点负载均衡
+- 使用不同的密码区分用户身份
+- 基于 `auth_user` 规则进行路由
+- 硬编码 SOCKS 出站的用户名和密码
 
 ### B 节点配置 (node-B.json)
 
@@ -152,21 +162,31 @@ curl -x socks5://127.0.0.1:7891 -U tokyo:123456 http://httpbin.org/ip
   "inbounds": [
     {
       "type": "socks",
-      "listen_port": 1080
+      "listen_port": 1080,
+      "users": [
+        {
+          "username": "paris",
+          "password": "paris-pass"
+        },
+        {
+          "username": "tokyo",
+          "password": "tokyo-pass"
+        }
+      ]
     }
   ],
   "outbounds": [
     {
       "type": "hysteria2",
       "tag": "d-paris",
-      "server": "192.168.98.70",
-      "server_port": 8443
+      "server": "127.0.0.1",
+      "server_port": 8444
     },
     {
       "type": "hysteria2",
       "tag": "d-tokyo",
-      "server": "192.168.98.71",
-      "server_port": 8443
+      "server": "127.0.0.1",
+      "server_port": 8445
     }
   ],
   "route": {
@@ -185,7 +205,7 @@ curl -x socks5://127.0.0.1:7891 -U tokyo:123456 http://httpbin.org/ip
 ```
 
 **特点：**
-- 根据用户名进行路由
+- 根据 SOCKS 用户名进行路由
 - 支持动态路由（无需路由表）
 - 易于扩展新的 D 节点
 
@@ -197,7 +217,7 @@ curl -x socks5://127.0.0.1:7891 -U tokyo:123456 http://httpbin.org/ip
   "inbounds": [
     {
       "type": "hysteria2",
-      "listen_port": 8443,
+      "listen_port": 8444,
       "users": [
         {
           "name": "paris_user",
@@ -215,7 +235,7 @@ curl -x socks5://127.0.0.1:7891 -U tokyo:123456 http://httpbin.org/ip
   "inbounds": [
     {
       "type": "hysteria2",
-      "listen_port": 8443,
+      "listen_port": 8445,
       "users": [
         {
           "name": "tokyo_user",
@@ -230,41 +250,83 @@ curl -x socks5://127.0.0.1:7891 -U tokyo:123456 http://httpbin.org/ip
 ### Clash 客户端配置
 
 ```yaml
+# 多账号 inbound 配置
+listeners:
+  - name: paris_account
+    type: mixed
+    port: 8001
+    listen: 127.0.0.1
+    
+  - name: tokyo_account
+    type: socks
+    port: 8002
+    listen: 127.0.0.1
+
 proxies:
 - name: A-Node-Paris
   type: hysteria2
-  server: 192.168.98.67
+  server: 127.0.0.1
   port: 8443
-  password: 123456
-  username: paris  # 路由到巴黎节点
+  password: paris-password
+  alpn:
+  - h3
+  sni: www.bing.com
+  skip-cert-verify: true
 
 - name: A-Node-Tokyo
   type: hysteria2
-  server: 192.168.98.67
+  server: 127.0.0.1
   port: 8443
-  password: 123456
-  username: tokyo  # 路由到东京节点
+  password: tokyo-password
+  alpn:
+  - h3
+  sni: www.bing.com
+  skip-cert-verify: true
+
+proxy-groups:
+- name: Paris-Proxy
+  type: select
+  proxies:
+  - A-Node-Paris
+  - DIRECT
+
+- name: Tokyo-Proxy
+  type: select
+  proxies:
+  - A-Node-Tokyo
+  - DIRECT
+
+# 基于 inbound 名称的路由规则
+rules:
+- IN-NAME,paris_account,Paris-Proxy
+- IN-NAME,tokyo_account,Tokyo-Proxy
+- MATCH,Proxy
 ```
 
 ## 工作原理
 
 ### 1. 路由机制
 
-1. **Clash 客户端** 连接到 A 节点，在用户名中指定目标
-2. **A 节点** 接收连接，透传用户名到 B 节点
-3. **B 节点** 根据用户名路由到对应的 D 节点
-4. **D 节点** 作为最终出口访问目标网站
+#### 巴黎路由链：
+1. **Clash (端口 8001)** → **A 节点** → `paris-password` 认证 → `[paris]` 用户
+2. **A 节点** → `auth_user: "paris"` → `b-node-paris` → **B 节点** → `paris` 用户认证
+3. **B 节点** → `auth_user: "paris"` → `d-paris` → **D-Paris 节点** → 直接出站
 
-### 2. 容灾机制
+#### 东京路由链：
+1. **Clash (端口 8002)** → **A 节点** → `tokyo-password` 认证 → `[tokyo]` 用户
+2. **A 节点** → `auth_user: "tokyo"` → `b-node-tokyo` → **B 节点** → `tokyo` 用户认证
+3. **B 节点** → `auth_user: "tokyo"` → `d-tokyo` → **D-Tokyo 节点** → 直接出站
 
-- **A 节点** 使用 `urltest` 自动检测 B 节点健康状态
-- **自动切换**：当某个 B 节点不可用时，自动切换到其他 B 节点
-- **负载均衡**：选择延迟最低的 B 节点
+### 2. 认证机制
+
+- **Hysteria2 认证**：使用不同的密码区分用户身份
+- **SOCKS5 认证**：使用用户名和密码进行认证
+- **路由规则**：基于 `auth_user` 进行动态路由
 
 ### 3. 扩展性
 
-- **添加 D 节点**：只需在 B 节点添加新的 outbound 和路由规则
-- **添加 B 节点**：只需在 A 节点的 urltest 中添加新的 outbound
+- **添加新的路由**：只需在 A 节点添加新的用户和出站配置
+- **添加新的 D 节点**：只需在 B 节点添加新的 outbound 和路由规则
 - **无需重启**：支持热更新配置
 
 ## 测试验证
@@ -272,34 +334,38 @@ proxies:
 ### 1. 连接测试
 
 ```bash
-# 测试 A 节点连接
-curl -x socks5://127.0.0.1:7891 http://httpbin.org/ip
-
-# 测试 B 节点连接
-curl -x socks5://127.0.0.1:1080 http://httpbin.org/ip
-
-# 测试 D 节点连接
-curl -x socks5://127.0.0.1:8444 http://httpbin.org/ip
-```
-
-### 2. 路由测试
-
-```bash
 # 测试巴黎路由
-curl -x socks5://127.0.0.1:7891 -U paris:123456 http://httpbin.org/ip
+curl -x http://127.0.0.1:8001 http://httpbin.org/ip
 
 # 测试东京路由
-curl -x socks5://127.0.0.1:7891 -U tokyo:123456 http://httpbin.org/ip
+curl -x socks5://127.0.0.1:8002 http://httpbin.org/ip
 ```
 
-### 3. 容灾测试
+### 2. 日志验证
 
 ```bash
-# 停止某个 B 节点
-./start-all.sh stop
+# 查看 A 节点日志
+tail -f logs/node-A.log
 
-# 检查自动切换
-./start-all.sh status
+# 查看 B 节点日志
+tail -f logs/node-B.log
+```
+
+**预期日志输出：**
+```
+# A 节点日志
+[paris] inbound connection to ...
+outbound/socks[b-node-paris]: outbound connection to ...
+
+[tokyo] inbound connection to ...
+outbound/socks[b-node-tokyo]: outbound connection to ...
+
+# B 节点日志
+[paris] inbound connection to ...
+outbound/hysteria2[d-paris]: outbound connection to ...
+
+[tokyo] inbound connection to ...
+outbound/hysteria2[d-tokyo]: outbound connection to ...
 ```
 
 ## 故障排除
@@ -312,15 +378,20 @@ curl -x socks5://127.0.0.1:7891 -U tokyo:123456 http://httpbin.org/ip
 ls -la ../hysteria2/cert/
 
 # 检查端口占用
-netstat -tlnp | grep :8443
+lsof -i :8443
+lsof -i :1080
 ```
 
 **问题：路由不生效**
 ```bash
+# 检查 A 节点日志
+tail -f logs/node-A.log
+
 # 检查 B 节点日志
 tail -f logs/node-B.log
 
-# 检查用户名是否正确
+# 检查用户认证是否正确
+grep "auth_user" logs/node-A.log
 grep "auth_user" logs/node-B.log
 ```
 
@@ -328,6 +399,10 @@ grep "auth_user" logs/node-B.log
 ```bash
 # 检查网络连通性
 ping 127.0.0.1
+
+# 检查 Clash 是否正常运行
+lsof -i :8001
+lsof -i :8002
 ```
 
 ### 2. 日志分析
@@ -343,35 +418,61 @@ tail -f logs/node-B.log
 
 ### 3. 性能优化
 
-- **调整 urltest 间隔**：根据网络情况调整检测间隔
-- **优化 TLS 配置**：使用更高效的加密套件
 - **调整缓冲区大小**：根据网络带宽调整
+- **优化 TLS 配置**：使用更高效的加密套件
+- **监控连接数**：避免连接数过多
 
 ## 扩展配置
 
-### 添加新的 D 节点
+### 添加新的路由
 
-1. **创建 D 节点配置**
+1. **更新 A 节点配置**
 ```json
 {
   "inbounds": [
     {
       "type": "hysteria2",
-      "listen_port": 8443,
       "users": [
         {
-          "name": "new_user",
+          "name": "new",
           "password": "new-password"
         }
       ]
     }
-  ]
+  ],
+  "outbounds": [
+    {
+      "type": "socks",
+      "tag": "b-node-new",
+      "username": "new",
+      "password": "new-pass"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "auth_user": "new",
+        "outbound": "b-node-new"
+      }
+    ]
+  }
 }
 ```
 
 2. **更新 B 节点配置**
 ```json
 {
+  "inbounds": [
+    {
+      "type": "socks",
+      "users": [
+        {
+          "username": "new",
+          "password": "new-pass"
+        }
+      ]
+    }
+  ],
   "outbounds": [
     {
       "type": "hysteria2",
@@ -393,13 +494,28 @@ tail -f logs/node-B.log
 
 3. **更新 Clash 配置**
 ```yaml
+listeners:
+  - name: new_account
+    type: mixed
+    port: 8003
+    listen: 127.0.0.1
+
 proxies:
 - name: A-Node-New
   type: hysteria2
   server: 127.0.0.1
   port: 8443
-  password: 123456
-  username: new
+  password: new-password
+
+proxy-groups:
+- name: New-Proxy
+  type: select
+  proxies:
+  - A-Node-New
+  - DIRECT
+
+rules:
+- IN-NAME,new_account,New-Proxy
 ```
 
 ## 安全建议
@@ -414,10 +530,10 @@ proxies:
 
 这个多跳代理示例展示了：
 
-- ✅ **单核心架构**：所有节点都使用 sing-box
-- ✅ **动态路由**：基于用户名的零配置路由
-- ✅ **自动容灾**：urltest 实现的故障转移
-- ✅ **易于扩展**：支持热插拔新节点
-- ✅ **强安全性**：TLS 加密 + 用户认证
+- ✅ **基于密码的路由**：通过不同的 Hysteria2 密码实现用户识别
+- ✅ **动态路由**：基于 `auth_user` 的零配置路由
+- ✅ **Listeners 机制**：Clash 的 Listeners 实现端口级路由
+- ✅ **易于扩展**：支持热插拔新路由
+- ✅ **强安全性**：TLS 加密 + 多层用户认证
 
 通过这个示例，你可以快速搭建一个生产级别的多跳代理系统！ 

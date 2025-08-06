@@ -49,25 +49,35 @@ proxies:
   type: hysteria2
   server: 127.0.0.1
   port: 8443
-  password: 123456
+  password: paris-password
   alpn:
   - h3
   sni: www.bing.com
   skip-cert-verify: true
-  username: paris
 
 - name: A-Node-Tokyo
   type: hysteria2
   server: 127.0.0.1
   port: 8443
-  password: 123456
+  password: tokyo-password
   alpn:
   - h3
   sni: www.bing.com
   skip-cert-verify: true
-  username: tokyo
 
 proxy-groups:
+- name: Paris-Proxy
+  type: select
+  proxies:
+  - A-Node-Paris
+  - DIRECT
+
+- name: Tokyo-Proxy
+  type: select
+  proxies:
+  - A-Node-Tokyo
+  - DIRECT
+
 - name: Proxy
   type: select
   proxies:
@@ -83,8 +93,8 @@ proxy-groups:
   url: http://www.gstatic.com/generate_204
   interval: 300
 
-# 基于 inbound 名称的路由规则 - 全路由模式
+# 基于 inbound 名称的路由规则
 rules:
-- IN-NAME,paris_account,Proxy
-- IN-NAME,tokyo_account,Proxy
+- IN-NAME,paris_account,Paris-Proxy
+- IN-NAME,tokyo_account,Tokyo-Proxy
 - MATCH,Proxy 
